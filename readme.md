@@ -1,7 +1,5 @@
 # clang-tidy
 
-<!-- cspell:ignore zstd pkgs -->
-
 [clang-tidy](https://clang.llvm.org/extra/clang-tidy/) alone for Windows x64, for [RIPTIDE](https://github.com/riptide-editor/riptide)'s packages. RIPTIDE runs it for Clang's static analyzer, which its language server, clangd, does not run.
 
 **This is an unofficial repackaging of a part of LLVM's release**, not made or endorsed by the LLVM project. LLVM publishes `clang-tidy.exe` for Windows only inside an archive of its whole toolchain, hundreds of megabytes large. A workflow here takes the program out of that archive and publishes it with what it needs. The program is LLVM's, byte for byte: it is neither built, changed nor signed here.
