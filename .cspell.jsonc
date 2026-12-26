@@ -1,0 +1,26 @@
+{
+  "version": "0.2",
+  "ignorePaths": [
+    ".cspell.json*",
+    ".git/**",
+    ".gitignore",
+    "LICENSE",
+    // other projects' licenses
+    "licenses/**",
+    "work/**",
+    "dist/**"
+  ],
+  "dictionaryDefinitions": [
+    {
+      "name": "project-words",
+      "path": ".vscode/ltex.dictionary.en-US.txt",
+      "addWords": true
+    }
+  ],
+  "dictionaries": [
+    "bash",
+    "win32",
+    "project-words"
+  ],
+  "allowCompoundWords": true
+}
