@@ -17,6 +17,7 @@ echo "$LLVM_SHA256  work/$LLVM_ARCHIVE" | sha256sum -c -
 gh attestation verify "work/$LLVM_ARCHIVE" --repo llvm/llvm-project \
   --signer-workflow llvm/llvm-project/.github/workflows/release-binaries.yml \
   --source-ref "refs/tags/$LLVM_TAG" --source-digest "$LLVM_COMMIT" --deny-self-hosted-runners
+echo "attested by LLVM: $LLVM_TAG, $LLVM_COMMIT"
 
 rm -rf work/llvm "work/$PACKAGE"
 mkdir -p work/llvm "work/$PACKAGE/bin" "work/$PACKAGE/licenses"

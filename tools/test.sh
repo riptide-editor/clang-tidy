@@ -10,7 +10,8 @@ source tools/llvm.sh
 (cd dist && sha256sum -c SHA256SUMS)
 rm -rf work/test
 mkdir -p work/test
-unzip -q "dist/$PACKAGE_FILE" -d work/test
+# Windows has no unzip, but a tar that reads ZIP archives
+"$(cygpath -S)/tar.exe" -xf "dist/$PACKAGE_FILE" -C work/test
 tidy=work/test/$PACKAGE/bin/clang-tidy.exe
 grep -F "$(sha256sum "$tidy" | cut -d ' ' -f 1)" "work/test/$PACKAGE/SOURCE.txt"
 
