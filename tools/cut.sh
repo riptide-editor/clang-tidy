@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# cspell:ignore zstd vcruntime msvcp newermt
 # Takes clang-tidy.exe, clang's own headers and the licenses out of the LLVM
 # release that llvm.sh names, unchanged, into dist/PACKAGE_FILE. It downloads
 # LLVM's whole archive, so CI runs it (package.yml); needs gh with GH_TOKEN,

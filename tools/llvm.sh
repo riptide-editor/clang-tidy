@@ -1,6 +1,5 @@
 # shellcheck shell=bash
 # shellcheck disable=SC2034
-# cspell:ignore llvmorg
 # The LLVM release clang-tidy is taken from, sourced by the scripts here.
 # The version is the clangd's that RIPTIDE carries (.github/servers there).
 # SHA-256 and size: GitHub's digest and size of the release's file, the same

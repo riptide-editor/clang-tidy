@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# cspell:ignore nostdlibinc
 # Runs the packaged clang-tidy, unpacked from dist, as RIPTIDE does: its
 # version, and Clang's analyzer on tests/null.c with clang's own headers alone.
 # In CI only, on Windows (package.yml).
