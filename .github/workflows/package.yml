@@ -1,0 +1,144 @@
+name: Package
+
+# clang-tidy taken out of LLVM's Windows release (tools/llvm.sh names it),
+# tried on Windows, and, where `publish` is set, on main only, published as a
+# release of this repository. Started by hand. The program runs only in a job
+# that can write nothing here.
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the release (on main)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  cut:
+    name: Cut
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      commit: ${{ steps.pins.outputs.commit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Read the pins
+        id: pins
+        run: |
+          source tools/llvm.sh
+          echo "commit=$LLVM_COMMIT" >> "$GITHUB_OUTPUT"
+
+      # the license texts alone, checked by git as the commit's
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: llvm/llvm-project
+          ref: ${{ steps.pins.outputs.commit }}
+          path: work/source
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /LICENSE.TXT
+            /llvm/LICENSE.TXT
+            /llvm/lib/Support/COPYRIGHT.regex
+            /llvm/lib/Support/BLAKE3/LICENSE
+            /clang/LICENSE.TXT
+            /clang-tools-extra/LICENSE.TXT
+            /clang-tools-extra/clang-tidy/cert/LICENSE.TXT
+            /openmp/LICENSE.TXT
+
+      - name: Cut
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash tools/cut.sh
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package
+          path: dist/*
+          if-no-files-found: error
+
+  test:
+    name: Test
+    needs: cut
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: package
+          path: dist
+
+      - name: Run the packaged clang-tidy
+        run: bash tools/test.sh
+
+  publish:
+    name: Publish
+    needs: [cut, test]
+    if: inputs.publish && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      # the attestation of the release files
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: package
+          path: dist
+
+      - name: Check the release is not there yet
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          source tools/llvm.sh
+          (cd dist && sha256sum -c SHA256SUMS)
+          if gh release view "v$LLVM_VERSION" --repo "$GITHUB_REPOSITORY"; then
+            echo "v$LLVM_VERSION is published; a release's files are never replaced" >&2
+            exit 1
+          fi
+
+      # Verify with: gh attestation verify FILE --repo riptide-editor/clang-tidy
+      - name: Attest the release files
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/*
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          source tools/llvm.sh
+          cat > notes.md <<END
+          clang-tidy $LLVM_VERSION for Windows x64, taken unchanged out of LLVM's release: an unofficial repackaging, not made or endorsed by the LLVM project.
+
+          - From: [$LLVM_ARCHIVE]($LLVM_URL)
+          - Its SHA-256: \`$LLVM_SHA256\`, checked with LLVM's build attestation
+          - License: Apache-2.0 WITH LLVM-exception; the licenses are in the archive
+
+          Verify a file with \`gh attestation verify FILE --repo $GITHUB_REPOSITORY\`.
+          END
+          gh release create "v$LLVM_VERSION" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "clang-tidy $LLVM_VERSION" --notes-file notes.md
